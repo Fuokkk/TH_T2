@@ -1,4 +1,5 @@
 <?php
+// Require SessionHelper and other necessary files
 require_once('app/config/database.php');
 require_once('app/models/ProductModel.php');
 require_once('app/models/CategoryModel.php');
@@ -6,60 +7,35 @@ require_once('app/models/CategoryModel.php');
 class ProductController
 {
     private $productModel;
-    private $categoryModel;
     private $db;
 
     public function __construct()
     {
         $this->db = (new Database())->getConnection();
         $this->productModel = new ProductModel($this->db);
-        $this->categoryModel = new CategoryModel($this->db);
     }
-
-    // 1. TRANG CHỦ CLIENT GIAO DIỆN CHÍNH
     public function index()
     {
-        $keyword = $_GET['search'] ?? '';
-        $category_id = $_GET['category_id'] ?? '';
-
-        if (!empty($keyword)) {
-            $products = $this->productModel->searchProducts($keyword);
-        } elseif (!empty($category_id)) {
-            $products = $this->productModel->getProductsByCategory($category_id);
-        } else {
-            $products = $this->productModel->getProducts();
-        }
-
-        $categories = $this->categoryModel->getCategories();
-        include 'app/views/product/index.php'; 
-    }
-
-    // 2. TRANG BẢNG QUẢN TRỊ ADMIN (LIST)
-    public function list()
-    {
-        $keyword = $_GET['search'] ?? '';
-        $category_id = $_GET['category_id'] ?? '';
-
-        if (!empty($keyword)) {
-            $products = $this->productModel->searchProducts($keyword);
-        } elseif (!empty($category_id)) {
-            $products = $this->productModel->getProductsByCategory($category_id);
-        } else {
-            $products = $this->productModel->getProducts();
-        }
-
-        $categories = $this->categoryModel->getCategories();
+        $products = $this->productModel->getProducts();
         include 'app/views/product/list.php';
     }
 
-    // 3. GIAO DIỆN FORM THÊM
-    public function add()
+    public function show($id)
     {
-        $categories = $this->categoryModel->getCategories();
-        include 'app/views/product/add.php';
+        $product = $this->productModel->getProductById($id);
+        if ($product) {
+            include 'app/views/product/show.php';
+        } else {
+            echo "Không thấy sản phẩm.";
+        }
     }
 
-    // 4. XỬ LÝ LƯU THÊM MỚI -> TRỎ THẲNG VỀ LIST THÀNH CÔNG
+    public function add()
+    {
+        $categories = (new CategoryModel($this->db))->getCategories();
+        include_once 'app/views/product/add.php';
+    }
+
     public function save()
     {
         if ($_SERVER['REQUEST_METHOD'] == 'POST') {
@@ -67,42 +43,34 @@ class ProductController
             $description = $_POST['description'] ?? '';
             $price = $_POST['price'] ?? '';
             $category_id = $_POST['category_id'] ?? null;
-            $imageName = null;
-
             if (isset($_FILES['image']) && $_FILES['image']['error'] == 0) {
-                $targetDir = "public/images/";
-                if (!file_exists($targetDir)) {
-                    mkdir($targetDir, 0777, true);
-                }
-                $imageExtension = pathinfo($_FILES["image"]["name"], PATHINFO_EXTENSION);
-                $imageName = time() . '_' . uniqid() . '.' . $imageExtension;
-                move_uploaded_file($_FILES["image"]["tmp_name"], $targetDir . $imageName);
+                $image = $this->uploadImage($_FILES['image']);
+            } else {
+                $image = "";
             }
+            $result = $this->productModel->addProduct($name, $description, $price, $category_id, $image);
 
-            $this->productModel->addProduct($name, $description, $price, $category_id, $imageName);
-            
-            // Điều hướng bắt buộc bằng Header PHP
-            header("Location: /project1/product/list");
-            // Dự phòng bằng HTML Meta & JS nếu Server chặn Header
-            echo "<meta http-equiv='refresh' content='0;url=/project1/product/list'>";
-            echo "<script>window.location.href='/project1/product/list';</script>";
-            exit();
+            if (is_array($result)) {
+                $errors = $result;
+                $categories = (new CategoryModel($this->db))->getCategories();
+                include 'app/views/product/add.php';
+            } else {
+                header('Location: /webbanhang/Product');
+            }
         }
     }
 
-    // 5. GIAO DIỆN FORM SỬA
     public function edit($id)
     {
         $product = $this->productModel->getProductById($id);
-        $categories = $this->categoryModel->getCategories();
+        $categories = (new CategoryModel($this->db))->getCategories();
         if ($product) {
             include 'app/views/product/edit.php';
         } else {
-            echo "Không tìm thấy sản phẩm.";
+            echo "Không thấy sản phẩm.";
         }
     }
 
-    // 6. XỬ LÝ LƯU CẬP NHẬT -> TRỎ THẲNG VỀ LIST THÀNH CÔNG
     public function update()
     {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -111,45 +79,152 @@ class ProductController
             $description = $_POST['description'];
             $price = $_POST['price'];
             $category_id = $_POST['category_id'];
-            $old_image = $_POST['old_image'] ?? '';
-            $imageName = $old_image;
-
             if (isset($_FILES['image']) && $_FILES['image']['error'] == 0) {
-                $targetDir = "public/images/";
-                $imageExtension = pathinfo($_FILES["image"]["name"], PATHINFO_EXTENSION);
-                $imageName = time() . '_' . uniqid() . '.' . $imageExtension;
-                if (move_uploaded_file($_FILES["image"]["tmp_name"], $targetDir . $imageName)) {
-                    if (!empty($old_image) && file_exists($targetDir . $old_image)) {
-                        unlink($targetDir . $old_image);
-                    }
-                }
+                $image = $this->uploadImage($_FILES['image']);
+            } else {
+                $image = $_POST['existing_image'];
             }
-
-            $this->productModel->updateProduct($id, $name, $description, $price, $category_id, $imageName);
-            
-            header("Location: /project1/product/list");
-            echo "<meta http-equiv='refresh' content='0;url=/project1/product/list'>";
-            echo "<script>window.location.href='/project1/product/list';</script>";
-            exit();
+            $edit = $this->productModel->updateProduct($id, $name, $description, $price, $category_id, $image);
+            if ($edit) {
+                header('Location: /webbanhang/Product');
+            } else {
+                echo "Đã xảy ra lỗi khi lưu sản phẩm.";
+            }
         }
     }
 
-    // 7. XỬ LÝ XÓA
     public function delete($id)
     {
+        if ($this->productModel->deleteProduct($id)) {
+            header('Location: /webbanhang/Product');
+        } else {
+            echo "Đã xảy ra lỗi khi xóa sản phẩm.";
+        }
+    }
+
+    private function uploadImage($file)
+    {
+        $target_dir = "uploads/";
+        if (!is_dir($target_dir)) {
+            mkdir($target_dir, 0777, true);
+        }
+        $target_file = $target_dir . basename($file["name"]);
+        $imageFileType = strtolower(pathinfo($target_file, PATHINFO_EXTENSION));
+        
+        $check = getimagesize($file["tmp_name"]);
+        if ($check === false) {
+            throw new Exception("File không phải là hình ảnh.");
+        }
+        if ($file["size"] > 10 * 1024 * 1024) {
+            throw new Exception("Hình ảnh có kích thước quá lớn.");
+        }
+        if ($imageFileType != "jpg" && $imageFileType != "png" && $imageFileType != "jpeg" && $imageFileType != "gif") {
+            throw new Exception("Chỉ cho phép các định dạng JPG, JPEG, PNG và GIF.");
+        }
+        if (!move_uploaded_file($file["tmp_name"], $target_file)) {
+            throw new Exception("Có lỗi xảy ra khi tải lên hình ảnh.");
+        }
+        return $target_file;
+    }
+
+    public function addToCart($id)
+    {
         $product = $this->productModel->getProductById($id);
-        if ($product) {
-            $imageName = $product->image;
-            if ($this->productModel->deleteProduct($id)) {
-                if (!empty($imageName) && file_exists("public/images/" . $imageName)) {
-                    unlink("public/images/" . $imageName);
+        if (!$product) {
+            echo "Không tìm thấy sản phẩm.";
+            return;
+        }
+        if (!isset($_SESSION['cart'])) {
+            $_SESSION['cart'] = [];
+        }
+        if (isset($_SESSION['cart'][$id])) {
+            $_SESSION['cart'][$id]['quantity']++;
+        } else {
+            $_SESSION['cart'][$id] = [
+                'name' => $product->name,
+                'price' => $product->price,
+                'quantity' => 1,
+                'image' => $product->image
+            ];
+        }
+        header('Location: /webbanhang/Product/cart');
+    }
+
+    public function cart()
+    {
+        $cart = isset($_SESSION['cart']) ? $_SESSION['cart'] : [];
+        include 'app/views/product/cart.php';
+    }
+
+    public function checkout()
+    {
+        include 'app/views/product/checkout.php';
+    }
+
+    public function processCheckout()
+    {
+        if ($_SERVER['REQUEST_METHOD'] == 'POST') {
+            $name = $_POST['name'];
+            $phone = $_POST['phone'];
+            $address = $_POST['address'];
+            
+            if (!isset($_SESSION['cart']) || empty($_SESSION['cart'])) {
+                echo "Giỏ hàng trống.";
+                return;
+            }
+            
+            $this->db->beginTransaction();
+            try {
+                $query = "INSERT INTO orders (name, phone, address) VALUES (:name, :phone, :address)";
+                $stmt = $this->db->prepare($query);
+                $stmt->bindParam(':name', $name);
+                $stmt->bindParam(':phone', $phone);
+                $stmt->bindParam(':address', $address);
+                $stmt->execute();
+                $order_id = $this->db->lastInsertId();
+
+                $cart = $_SESSION['cart'];
+                foreach ($cart as $product_id => $item) {
+                    $query = "INSERT INTO order_details (order_id, product_id, quantity, price) VALUES (:order_id, :product_id, :quantity, :price)";
+                    $stmt = $this->db->prepare($query);
+                    $stmt->bindParam(':order_id', $order_id);
+                    $stmt->bindParam(':product_id', $product_id);
+                    $stmt->bindParam(':quantity', $item['quantity']);
+                    $stmt->bindParam(':price', $item['price']);
+                    $stmt->execute();
                 }
+                
+                unset($_SESSION['cart']);
+                $this->db->commit();
+                header('Location: /webbanhang/Product/orderConfirmation');
+            } catch (Exception $e) {
+                $this->db->rollBack();
+                echo "Đã xảy ra lỗi khi xử lý đơn hàng: " . $e->getMessage();
             }
         }
-        header("Location: /project1/product/list");
-        echo "<meta http-equiv='refresh' content='0;url=/project1/product/list'>";
-        echo "<script>window.location.href='/project1/product/list';</script>";
-        exit();
     }
-}
+
+    public function orderConfirmation()
+    {
+        include 'app/views/product/orderConfirmation.php';
+    }
+
+    /**
+     * ĐÃ CẬP NHẬT: Nhận các tham số tìm kiếm, danh mục, sắp xếp từ URL để gọi bộ lọc từ Model
+     */
+    public function shop() 
+    {
+        $search = isset($_GET['search']) ? trim($_GET['search']) : '';
+        $category_id = isset($_GET['category_id']) ? trim($_GET['category_id']) : '';
+        $sort = isset($_GET['sort']) ? trim($_GET['sort']) : 'newest';
+
+        // Gọi hàm lọc động từ Model truyền vào 3 tham số lọc
+        $products = $this->productModel->getFilteredProducts($search, $category_id, $sort);
+        
+        // Lấy danh mục nuôi thanh Sidebar bên trái (đổi thành getCategories để khớp chính xác với CategoryModel của bạn)
+        $categories = (new CategoryModel($this->db))->getCategories();
+        
+        include 'app/views/product/shop.php';
+    }
+} 
 ?>

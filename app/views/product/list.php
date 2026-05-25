@@ -1,89 +1,240 @@
-<!DOCTYPE html>
-<html lang="vi">
-<head>
-    <meta charset="UTF-8">
-    <title>Quản Lý Sản Phẩm - Hệ Thống Admin</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
-</head>
-<body class="bg-light">
-<div class="container mt-5 mb-5">
-    <div class="card shadow border-0">
-        <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center py-3">
-            <h5 class="mb-0 fw-bold"><i class="bi bi-cpu-fill me-2"></i> TRANG QUẢN TRỊ - DANH SÁCH LINH KIỆN</h5>
-            <div class="gap-2 d-flex">
-                <a href="/project1/" class="btn btn-primary btn-sm"><i class="bi bi-house-door"></i> Xem Trang Chủ</a>
-                <a href="/project1/product/add" class="btn btn-success btn-sm"><i class="bi bi-plus-lg"></i> Thêm Mặt Hàng Mới</a>
-            </div>
-        </div>
-        <div class="card-body p-4">
-            
-            <div class="row g-3 mb-4 bg-white p-3 rounded border">
-                <div class="col-md-5">
-                    <form method="GET" action="/project1/product/list" class="input-group">
-                        <input type="text" name="search" class="form-control form-control-sm" placeholder="Tìm kiếm nhanh trong kho..." value="<?php echo htmlspecialchars($_GET['search'] ?? '', ENT_QUOTES, 'UTF-8'); ?>">
-                        <button class="btn btn-dark btn-sm" type="submit"><i class="bi bi-search"></i></button>
-                    </form>
-                </div>
-                <div class="col-md-4">
-                    <select class="form-select form-select-sm" onchange="location = this.value;">
-                        <option value="/project1/product/list">-- Lọc theo mục admin --</option>
-                        <option value="/project1/product/list" <?php echo empty($_GET['category_id']) ? 'selected' : ''; ?>>Tất cả nhóm</option>
-                        <?php if (!empty($categories)): ?>
-                            <?php foreach ($categories as $cat): ?>
-                                <option value="/project1/product/list?category_id=<?php echo $cat->id; ?>" <?php echo (isset($_GET['category_id']) && $_GET['category_id'] == $cat->id) ? 'selected' : ''; ?>>
-                                    <?php echo htmlspecialchars($cat->name, ENT_QUOTES, 'UTF-8'); ?>
-                                </option>
-                            <?php endforeach; ?>
-                        <?php endif; ?>
-                    </select>
-                </div>
-                <div class="col-md-3 text-end">
-                    <?php if(!empty($_GET['search']) || !empty($_GET['category_id'])): ?>
-                        <a href="/project1/product/list" class="btn btn-secondary btn-sm w-100">Xóa Bộ Lọc Kho</a>
-                    <?php endif; ?>
-                </div>
-            </div>
+<?php include 'app/views/shares/header.php'; ?>
 
-            <table class="table table-striped align-middle border">
-                <thead class="table-secondary">
-                    <tr>
-                        <th style="width: 80px;">Hình ảnh</th>
-                        <th>Tên Linh Kiện</th>
-                        <th>Danh Mục</th>
-                        <th>Mô Tả Thông Số</th>
-                        <th>Đơn Giá</th>
-                        <th class="text-center" style="width: 180px;">Thao Tác</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <?php if (!empty($products)): ?>
-                        <?php foreach ($products as $product): ?>
-                        <tr>
-                            <td>
-                                <?php if (!empty($product->image) && file_exists("public/images/" . $product->image)): ?>
-                                    <img src="/project1/public/images/<?php echo htmlspecialchars($product->image, ENT_QUOTES, 'UTF-8'); ?>" class="rounded border" style="width: 50px; height: 50px; object-fit: cover;">
-                                <?php else: ?>
-                                    <div class="bg-light border text-center rounded" style="width: 50px; height: 50px; line-height: 50px;"><i class="bi bi-image text-muted"></i></div>
-                                <?php endif; ?>
-                            </td>
-                            <td class="fw-bold text-dark"><?php echo htmlspecialchars($product->name, ENT_QUOTES, 'UTF-8'); ?></td>
-                            <td><span class="badge bg-info text-dark"><?php echo htmlspecialchars($product->category_name ?? 'Chưa phân loại', ENT_QUOTES, 'UTF-8'); ?></span></td>
-                            <td class="small text-muted"><?php echo htmlspecialchars($product->description, ENT_QUOTES, 'UTF-8'); ?></td>
-                            <td class="text-danger fw-bold"><?php echo number_format($product->price, 2); ?> $</td>
-                            <td class="text-center">
-                                <a href="/project1/product/edit/<?php echo $product->id; ?>" class="btn btn-warning btn-sm fw-bold"><i class="bi bi-pencil-square"></i> Sửa</a>
-                                <a href="/project1/product/delete/<?php echo $product->id; ?>" class="btn btn-danger btn-sm fw-bold" onclick="return confirm('Xóa linh kiện này khỏi hệ thống?');"><i class="bi bi-trash"></i> Xóa</a>
-                            </td>
-                        </tr>
-                        <?php endforeach; ?>
-                    <?php else: ?>
-                        <tr><td colspan="6" class="text-center py-4 text-muted">Không tìm thấy linh kiện nào trong kho khớp với bộ lọc.</td></tr>
-                    <?php endif; ?>
-                </tbody>
-            </table>
-        </div>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+<div class="container my-5 bg-light-list-layout p-4 border rounded-1">
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4 pb-3 border-bottom-tech">
+        <h3 class="fw-bold text-dark mb-0 tech-list-title text-uppercase">
+            <i class="fas fa-boxes text-primary-tech me-2"></i>Danh Sách Sản Phẩm
+        </h3>
+        <a href="/webbanhang/Product/add" class="btn btn-add-tech">
+            <i class="fas fa-plus-circle me-1"></i> Thêm sản phẩm mới
+        </a>
+    </div>
+
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-3">
+        <?php if (!empty($products)): ?>
+            <?php foreach ($products as $product): ?>
+                <div class="col">
+                    <div class="card h-100 shadow-xs border-tech bg-white card-product-tech">
+                        
+                        <div class="img-container-tech border-bottom bg-white p-2">
+                            <?php if (!empty($product->image)): ?>
+                                <img src="http://localhost:8080/webbanhang/<?php echo htmlspecialchars($product->image, ENT_QUOTES, 'UTF-8'); ?>" 
+                                     alt="<?php echo htmlspecialchars($product->name, ENT_QUOTES, 'UTF-8'); ?>">
+                            <?php else: ?>
+                                <img src="http://localhost:8080/webbanhang/images/no-image.png" 
+                                     alt="Không có ảnh" class="opacity-40 p-3">
+                            <?php endif; ?>
+                        </div>
+
+                        <div class="card-body d-flex flex-column p-3">
+                            <span class="badge-cate-tech mb-2">
+                                <i class="fas fa-microchip me-1"></i>
+                                <?php echo !empty($product->category_name) ? htmlspecialchars($product->category_name, ENT_QUOTES, 'UTF-8') : 'Linh kiện'; ?>
+                            </span>
+
+                            <h6 class="card-title-tech mb-2">
+                                <a href="/webbanhang/Product/show/<?php echo $product->id; ?>" class="text-truncate-2">
+                                    <?php echo htmlspecialchars($product->name, ENT_QUOTES, 'UTF-8'); ?>
+                                </a>
+                            </h6>
+
+                            <p class="card-desc-tech text-muted text-truncate-2 mb-3">
+                                <?php echo htmlspecialchars($product->description, ENT_QUOTES, 'UTF-8'); ?>
+                            </p>
+
+                            <div class="mb-3 mt-auto">
+                                <span class="price-tech">
+                                    <?php echo number_format((float)$product->price, 0, ',', '.'); ?>đ
+                                </span>
+                            </div>
+
+                            <div class="d-flex flex-column gap-1.5 pt-2 border-top border-dashed">
+                                <a href="/webbanhang/Product/addToCart/<?php echo $product->id; ?>" class="btn btn-cart-tech mb-2">
+                                    <i class="fas fa-shopping-cart me-1"></i> CHO VÀO GIỎ HÀNG
+                                </a>
+                                
+                                <div class="d-flex gap-2">
+                                    <a href="/webbanhang/Product/edit/<?php echo $product->id; ?>" class="btn btn-action-tech btn-edit-tech flex-fill">
+                                        <i class="fas fa-edit me-1"></i> Sửa
+                                    </a>
+                                    <a href="/webbanhang/Product/delete/<?php echo $product->id; ?>" 
+                                       class="btn btn-action-tech btn-delete-tech flex-fill" 
+                                       onclick="return confirm('Bạn có chắc chắn muốn xóa sản phẩm [<?php echo htmlspecialchars($product->name, ENT_QUOTES, 'UTF-8'); ?>] không?');">
+                                        <i class="fas fa-trash-alt me-1"></i> Xóa
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            <?php endforeach; ?>
+        <?php else: ?>
+            <div class="col-12 text-center my-5 py-5 bg-white border border-tech">
+                <div class="text-light-gray mb-3"><i class="fas fa-box-open fa-4x"></i></div>
+                <h5 class="fw-bold text-secondary">Hệ thống chưa có sản phẩm nào được tạo!</h5>
+                <p class="text-muted small">Vui lòng nhấn nút "Thêm sản phẩm mới" ở phía trên để cập nhật dữ liệu.</p>
+            </div>
+        <?php endif; ?>
     </div>
 </div>
-</body>
-</html>
+
+<style>
+    /* Tổng thể layout nền và đường phân cách */
+    .bg-light-list-layout { background-color: #f8f9fa; }
+    .border-bottom-tech { border-bottom: 2px solid #0056b3; }
+    .border-dashed { border-top: 1px dashed #e3e6f0 !important; }
+    .text-primary-tech { color: #0056b3 !important; }
+
+    /* Thiết kế vuông vắn cơ khí 4px */
+    .border-tech {
+        border: 1px solid #e3e6f0 !important;
+        border-radius: 4px !important;
+    }
+    .shadow-xs { box-shadow: 0 2px 4px rgba(0,0,0,.04) !important; }
+
+    /* Tiêu đề trang */
+    .tech-list-title {
+        font-size: 1.3rem;
+        letter-spacing: 0.5px;
+    }
+
+    /* Nút thêm mới màu xanh đậm */
+    .btn-add-tech {
+        background-color: #0056b3;
+        color: #ffffff;
+        font-weight: 700;
+        font-size: 0.85rem;
+        padding: 9px 20px;
+        border-radius: 4px;
+        text-transform: uppercase;
+        border: none;
+        transition: 0.2s;
+    }
+    .btn-add-tech:hover {
+        background-color: #004085;
+        color: #ffffff;
+    }
+
+    /* Khối bọc Card sản phẩm */
+    .card-product-tech {
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .card-product-tech:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08) !important;
+    }
+
+    /* Khung chứa ảnh tỉ lệ vuông chuẩn chứa linh kiện */
+    .img-container-tech {
+        height: 180px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+    }
+    .img-container-tech img {
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
+    }
+
+    /* Badge danh mục */
+    .badge-cate-tech {
+        display: inline-block;
+        align-self: start;
+        background-color: #e6f0fa;
+        color: #0056b3;
+        font-size: 0.75rem;
+        font-weight: 700;
+        padding: 4px 8px;
+        border-radius: 3px;
+        text-transform: uppercase;
+    }
+
+    /* Tiêu đề card sản phẩm */
+    .card-title-tech a {
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: #333333;
+        text-decoration: none;
+        line-height: 1.4;
+        display: block;
+        height: 40px; /* Giới hạn khung để các card đều nhau */
+    }
+    .card-title-tech a:hover {
+        color: #0056b3 !important;
+    }
+
+    /* Mô tả ngắn */
+    .card-desc-tech {
+        font-size: 0.8rem;
+        line-height: 1.4;
+        height: 36px;
+    }
+    .text-truncate-2 {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;  
+        overflow: hidden;
+    }
+
+    /* Giá bán chữ đỏ đậm */
+    .price-tech {
+        color: #d9534f;
+        font-weight: 700;
+        font-size: 1.1rem;
+    }
+
+    /* Nút Cho vào giỏ hàng */
+    .btn-cart-tech {
+        background-color: #0056b3;
+        color: #ffffff;
+        font-weight: 700;
+        font-size: 0.8rem;
+        padding: 8px;
+        border-radius: 4px;
+        text-align: center;
+        border: none;
+        text-decoration: none;
+        transition: 0.2s;
+    }
+    .btn-cart-tech:hover {
+        background-color: #004085;
+        color: #ffffff;
+    }
+
+    /* Hệ thống nút hành động nhỏ (Sửa/Xóa) */
+    .btn-action-tech {
+        font-size: 0.78rem;
+        font-weight: 600;
+        padding: 6px;
+        border-radius: 4px;
+        text-align: center;
+        text-decoration: none;
+        transition: 0.2s;
+    }
+    .btn-edit-tech {
+        border: 1px solid #ffc107;
+        color: #b58100;
+        background-color: transparent;
+    }
+    .btn-edit-tech:hover {
+        background-color: #ffc107;
+        color: #333333;
+    }
+    .btn-delete-tech {
+        border: 1px solid #dc3545;
+        color: #dc3545;
+        background-color: transparent;
+    }
+    .btn-delete-tech:hover {
+        background-color: #dc3545;
+        color: #ffffff;
+    }
+
+    /* Icon trống */
+    .text-light-gray { color: #ccd1d9; }
+</style>
