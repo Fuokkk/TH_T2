@@ -1,47 +1,73 @@
 <?php
-// Bắt đầu session ở đầu file index.php theo đúng sách hướng dẫn
+// 1. Khởi động Session
 session_start();
 
-require_once 'app/models/ProductModel.php';
+// 2. Nhúng các file cấu hình và Helper
+require_once 'app/config/database.php';
+require_once 'app/helpers/AuthHelper.php';
 
-$url = $_GET['url'] ?? '';
-$url = rtrim($url, '/');
-$url = filter_var($url, FILTER_SANITIZE_URL);
-$url = explode('/', $url);
+// 3. Kết nối Database & Check Login
+$dbForAuth = (new Database())->getConnection();
+AuthHelper::checkLogin($dbForAuth);
 
-// Loại bỏ thư mục dự án 'webbanhang' nếu nó xuất hiện trong mảng định tuyến
+// 4. Xử lý URL (Đã sửa: Tách bỏ Query String)
+$urlRaw = $_GET['url'] ?? '';
+$urlPath = explode('?', $urlRaw)[0]; 
+$urlPath = rtrim($urlPath, '/');
+$urlPath = filter_var($urlPath, FILTER_SANITIZE_URL);
+$url = explode('/', $urlPath);
+
 if (isset($url[0]) && strtolower($url[0]) === 'webbanhang') {
     array_shift($url); 
 }
 
-// Kiểm tra phần đầu tiên của URL để xác định controller
-$controllerName = isset($url[0]) && $url[0] != '' ? ucfirst(strtolower($url[0])) . 'Controller' : 'ProductController';
+// 5. Bộ định tuyến (Router)
+// ---------------------------------------------------------
+// Xử lý API (RESTful)
+if (isset($url[0]) && strtolower($url[0]) === 'api') {
+    $controllerName = 'ApiController';
+    $apiMethod = isset($url[1]) ? strtolower($url[1]) : 'products'; 
 
-// Kiểm tra phần thứ hai của URL để xác định action
-$action = isset($url[1]) && $url[1] != '' ? $url[1] : 'index';
-
-// Kiểm tra xem controller có tồn tại không
-if (!file_exists('app/controllers/' . $controllerName . '.php')) {
-    // Thử tìm với dạng viết thường hoàn toàn xem sao
-    $controllerName = isset($url[0]) && $url[0] != '' ? strtolower($url[0]) . 'Controller' : 'ProductController';
-    
-    if (!file_exists('app/controllers/' . $controllerName . '.php')) {
-        die('Controller not found');
+    if ($apiMethod === 'login') {
+        $action = 'login';
+        $params = [];
+    } elseif ($apiMethod === 'categories') {
+        $action = 'categories';
+        $params = (isset($url[2]) && $url[2] != '') ? [$url[2]] : [];
+    } elseif ($apiMethod === 'cart') {
+        $action = 'cart';
+        $params = (isset($url[2]) && $url[2] != '') ? [$url[2]] : [];
+    } elseif ($apiMethod === 'orders') {
+        // ĐÃ THÊM: Định tuyến xử lý đơn hàng
+        $action = 'orders';
+        $params = (isset($url[2]) && $url[2] != '') ? [$url[2]] : [];
+    } else {
+        $action = 'products';
+        $params = (isset($url[2]) && $url[2] != '') ? [$url[2]] : [];
     }
+} 
+// Xử lý WEB (MVC)
+else {
+    $controllerName = isset($url[0]) && $url[0] != '' ? ucfirst(strtolower($url[0])) . 'Controller' : 'ProductController';
+    $action = isset($url[1]) && $url[1] != '' ? $url[1] : 'index';
+    $params = array_slice($url, 2);
 }
 
-// Nhúng file Controller vào hệ thống
-require_once 'app/controllers/' . $controllerName . '.php';
+// 6. Kiểm tra & Gọi Controller
+$controllerPath = 'app/controllers/' . $controllerName . '.php';
+if (!file_exists($controllerPath)) {
+    header("HTTP/1.0 404 Not Found");
+    die('Lỗi hệ thống: Phân hệ không tồn tại (File: ' . $controllerPath . ')');
+}
 
-// Khởi tạo Object của Controller
+require_once $controllerPath;
 $controller = new $controllerName();
 
-// Kiểm tra phương thức (Action) có tồn tại trong Controller không
 if (!method_exists($controller, $action)) {
-    // Xử lý không tìm thấy action
-    die('Action not found');
+    header("HTTP/1.0 404 Not Found");
+    die('Lỗi hệ thống: Hành động không tồn tại.');
 }
 
-// Gọi action với các tham số còn lại (nếu có)
-call_user_func_array([$controller, $action], array_slice($url, 2));
+// 7. Thực thi action
+call_user_func_array([$controller, $action], $params);
 ?>

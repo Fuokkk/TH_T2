@@ -1,175 +1,132 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="vi">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Phước TECH - Linh Kiện & Giải Pháp Điện Tử</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <title>PhuocStore - Thiết Bị Công Nghệ Chính Hãng</title>
+    <link href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" rel="stylesheet">
+    <style>
+        .nav-avatar {
+            width: 32px;
+            height: 32px;
+            object-fit: cover;
+            border-radius: 50%;
+            border: 1.5px solid #fff;
+        }
+        .hover-effect:hover {
+            color: #ff6f91 !important;
+            transition: all 0.2s ease-in-out;
+        }
+        .badge-cart {
+            top: -5px;
+            right: -5px;
+            font-size: 0.7rem;
+            padding: 3px 6px;
+        }
+        .navbar-pastel {
+            background: linear-gradient(135deg, #fce1e4, #e0f7fa);
+        }
+    </style>
 </head>
-<body class="bg-light">
-
-<nav class="navbar navbar-expand-lg navbar-dark bg-tech-dark border-bottom-tech shadow-xs py-2">
+<body>
+<nav class="navbar navbar-expand-lg navbar-light navbar-pastel shadow-sm py-2.5">
     <div class="container">
-        
-        <a class="navbar-brand tech-logo-wrapper" href="/webbanhang/Product/">
-            <div class="logo-icon-box">
-                <i class="fas fa-microchip"></i>
-                <span class="pulse-dot"></span>
-            </div>
-            <div class="logo-text">
-                <span class="brand-name">PHƯỚC</span>
-                <span class="brand-tech">TECH</span>
-            </div>
+        <a class="navbar-brand fw-bold d-flex align-items-center text-pink" href="/Product/shop" style="color:#ff6f91;">
+            <i class="fas fa-laptop-code me-2 fa-lg text-info"></i> PhuocStore
         </a>
 
-        <button class="navbar-toggler border-0 rounded-1" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+        <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarNav">
             <span class="navbar-toggler-icon"></span>
         </button>
         
         <div class="collapse navbar-collapse" id="navbarNav">
-            <ul class="navbar-nav me-auto mb-2 mb-lg-0 gap-1 ms-lg-3">
+            <ul class="navbar-nav mr-auto align-items-center">
                 <li class="nav-item">
-                    <a class="nav-link nav-link-tech" href="/webbanhang/Product/shop">
-                        <i class="fas fa-store me-1"></i> Cửa hàng
+                    <a class="nav-link text-dark hover-effect" href="/Product/shop">
+                        <i class="fas fa-store me-1 text-muted"></i> Cửa hàng
                     </a>
                 </li>
-                <li class="nav-item">
-                    <a class="nav-link nav-link-tech" href="/webbanhang/Product/">
-                        <i class="fas fa-sliders-h me-1"></i> Quản lý hệ thống
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link nav-link-tech" href="/webbanhang/Product/add">
-                        <i class="fas fa-plus-circle me-1"></i> Thêm sản phẩm
-                    </a>
-                </li>
+                
+                <?php if (isset($_SESSION['user_role']) && $_SESSION['user_role'] === 'admin'): ?>
+                    <li class="nav-item dropdown ms-lg-2">
+                        <a class="nav-link dropdown-toggle fw-bold text-info" href="#" id="adminDropdown" role="button" data-toggle="dropdown">
+                            <i class="fas fa-user-shield me-1"></i> Quản trị hệ thống
+                        </a>
+                        <div class="dropdown-menu shadow border-0 mt-2 rounded-4" aria-labelledby="adminDropdown">
+                            <a class="dropdown-item py-2" href="/Product">
+                                <i class="fas fa-boxes me-2 text-secondary"></i> Kho sản phẩm
+                            </a>
+                            <a class="dropdown-item py-2" href="/Product/add">
+                                <i class="fas fa-plus-circle me-2 text-success"></i> Nhập sản phẩm mới
+                            </a>
+                            <div class="dropdown-divider"></div>
+                            <a class="dropdown-item py-2" href="/Category/list">
+                                <i class="fas fa-th-large me-2 text-info"></i> Danh mục sản phẩm
+                            </a>
+                            <a class="dropdown-item py-2" href="/Admin/users">
+                                <i class="fas fa-users-cog me-2 text-warning"></i> Quản lý thành viên
+                            </a>
+                        </div>
+                    </li>
+                <?php endif; ?>
             </ul>
             
             <ul class="navbar-nav align-items-center">
-                <li class="nav-item">
-                    <a class="nav-link position-relative btn-cart-icon-tech" href="/webbanhang/Product/cart">
-                        <i class="fas fa-shopping-cart fa-lg"></i>
+                <li class="nav-item me-lg-4 mb-3 mb-lg-0">
+                    <a class="nav-link position-relative p-2" href="/Product/cart">
+                        <i class="fas fa-shopping-cart fa-lg text-dark hover-effect"></i>
                         <?php if(!empty($_SESSION['cart'])): ?>
-                            <span class="tech-badge-danger">
+                            <span class="badge badge-danger badge-pill position-absolute badge-cart shadow-sm">
                                 <?php echo count($_SESSION['cart']); ?>
                             </span>
                         <?php endif; ?>
                     </a>
                 </li>
+
+                <?php if (isset($_SESSION['user_id'])): ?>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle text-dark d-flex align-items-center" href="#" id="userDropdown" role="button" data-toggle="dropdown">
+                            <?php 
+                                $avatarPath = (!empty($_SESSION['user_avatar']) && file_exists($_SESSION['user_avatar'])) ? $_SESSION['user_avatar'] : 'uploads/avatars/default.png';
+                            ?>
+                            <img src="/<?php echo $avatarPath; ?>" class="nav-avatar me-2 shadow-sm" alt="User Avatar">
+                            <span class="fw-bold me-1"><?php echo htmlspecialchars($_SESSION['user_name'], ENT_QUOTES, 'UTF-8'); ?></span>
+                        </a>
+                        <div class="dropdown-menu dropdown-menu-right shadow border-0 mt-2 rounded-4">
+                            <a class="dropdown-item py-2" href="/Auth/profile">
+                                <i class="fas fa-id-card me-2 text-primary"></i> Hồ sơ cá nhân
+                            </a>
+                            <?php if ($_SESSION['user_role'] === 'admin'): ?>
+                                <a class="dropdown-item py-2" href="/Admin/users">
+                                    <i class="fas fa-shield-alt me-2 text-warning"></i> Trang quản trị
+                                </a>
+                            <?php endif; ?>
+                            <div class="dropdown-divider"></div>
+                            <a class="dropdown-item py-2 text-danger fw-bold" href="/Auth/logout">
+                                <i class="fas fa-sign-out-alt me-2"></i> Đăng xuất
+                            </a>
+                        </div>
+                    </li>
+                <?php else: ?>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle text-muted hover-effect d-flex align-items-center" href="#" id="guestDropdown" role="button" data-toggle="dropdown">
+                            <i class="fas fa-user-circle fa-lg me-2 text-dark"></i> Tài khoản
+                        </a>
+                        <div class="dropdown-menu dropdown-menu-right shadow border-0 mt-2 rounded-4 p-3">
+                            <p class="small text-muted mb-2 text-center">Xin chào khách quý!</p>
+                            <a class="btn btn-sm btn-info btn-block fw-bold mb-2 py-2 rounded-pill" href="/Auth/login">
+                                <i class="fas fa-sign-in-alt me-1"></i> Đăng nhập
+                            </a>
+                            <a class="btn btn-sm btn-outline-secondary btn-block fw-bold py-2 rounded-pill" href="/Auth/register">
+                                <i class="fas fa-user-plus me-1"></i> Đăng ký thành viên
+                            </a>
+                        </div>
+                    </li>
+                <?php endif; ?>
             </ul>
         </div>
     </div>
 </nav>
 
 <div class="container mt-4">
-
-<style>
-    /* Nền bóng đêm cơ khí và đường viền LED đặc trưng */
-    .bg-tech-dark { background-color: #11151c !important; }
-    .border-bottom-tech { border-bottom: 3px solid #0056b3; }
-    .shadow-xs { box-shadow: 0 2px 8px rgba(0,0,0,.15) !important; }
-
-    /* --- CẤU TRÚC LOGO HIỆN ĐẠI MỚI --- */
-    .tech-logo-wrapper {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        text-decoration: none !important;
-    }
-    
-    /* Hộp chứa Icon Vi mạch */
-    .logo-icon-box {
-        position: relative;
-        background: linear-gradient(135deg, #0056b3, #0088ff);
-        color: #ffffff;
-        width: 38px;
-        height: 38px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        border-radius: 6px; /* Bo góc vuông nhẹ kiểu chip bán dẫn */
-        font-size: 1.25rem;
-        box-shadow: 0 0 10px rgba(0, 86, 179, 0.4);
-    }
-    
-    /* Chấm tròn bo mạch nhấp nháy phát sáng (Hiệu ứng phần cứng đang chạy) */
-    .pulse-dot {
-        position: absolute;
-        top: 4px;
-        right: 4px;
-        width: 6px;
-        height: 6px;
-        background-color: #00ffcc;
-        border-radius: 50%;
-        box-shadow: 0 0 8px #00ffcc;
-    }
-
-    /* Phần Chữ Brand */
-    .logo-text {
-        display: flex;
-        flex-direction: column;
-        line-height: 1;
-    }
-    .brand-name {
-        font-size: 1.15rem;
-        font-weight: 800;
-        color: #ffffff;
-        letter-spacing: 0.5px;
-    }
-    .brand-tech {
-        font-size: 0.78rem;
-        font-weight: 700;
-        color: #0088ff;
-        letter-spacing: 2.5px; /* Giãn chữ tối giản kiểu sci-fi */
-        margin-top: 2px;
-    }
-
-    /* --- MENU ĐIỀU HƯỚNG --- */
-    .nav-link-tech {
-        font-size: 0.85rem;
-        font-weight: 600;
-        color: #a0aec0 !important;
-        padding: 8px 14px !important;
-        border-radius: 4px;
-        text-transform: uppercase;
-        letter-spacing: 0.3px;
-        transition: 0.2s ease;
-    }
-    .nav-link-tech:hover {
-        color: #ffffff !important;
-        background-color: #1a202c;
-    }
-    .nav-link-tech i {
-        font-size: 0.95rem;
-        color: #0088ff; /* Icon cùng tone với chữ TECH */
-    }
-
-    /* --- ICONS GIỎ HÀNG & BADGE SỐ LƯỢNG --- */
-    .btn-cart-icon-tech {
-        color: #ffffff !important;
-        padding: 8px 12px !important;
-        border-radius: 4px;
-        transition: 0.2s;
-    }
-    .btn-cart-icon-tech:hover {
-        background-color: #1a202c;
-        color: #00ffcc !important;
-    }
-    .tech-badge-danger {
-        position: absolute;
-        top: 2px;
-        right: 2px;
-        background-color: #e53e3e;
-        color: #ffffff;
-        font-size: 0.68rem;
-        font-weight: 700;
-        min-width: 18px;
-        height: 18px;
-        padding: 0 4px;
-        border-radius: 3px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-    }
-</style>

@@ -1,145 +1,123 @@
 <?php
 class ProductModel
 {
-    private $conn;
-    private $table_name = "product";
+    private $conn; // Bạn đang dùng tên biến này
+    private $table_name = "product"; // Hãy kiểm tra lại tên bảng là "product" hay "products"
 
     public function __construct($db)
     {
         $this->conn = $db;
     }
 
+    // 1. Lấy toàn bộ danh sách
     public function getProducts()
     {
-        $query = "SELECT p.id, p.name, p.description, p.price, p.image, c.name as category_name
+        // Lưu ý: Nếu tên bảng trong DB là 'products' thì sửa lại dòng này
+        $query = "SELECT p.id, p.name, p.description, p.price, c.name as category_name
                   FROM " . $this->table_name . " p
                   LEFT JOIN category c ON p.category_id = c.id";
         $stmt = $this->conn->prepare($query);
         $stmt->execute();
-        $result = $stmt->fetchAll(PDO::FETCH_OBJ);
-        return $result;
+        return $stmt->fetchAll(PDO::FETCH_OBJ);
     }
 
+    // 2. Tìm chi tiết theo ID
     public function getProductById($id)
     {
-        $query = "SELECT p.*, c.name as category_name
+        $query = "SELECT p.id, p.name, p.description, p.price, p.category_id, c.name as category_name
                   FROM " . $this->table_name . " p
                   LEFT JOIN category c ON p.category_id = c.id
-                  WHERE p.id = :id";
+                  WHERE p.id = :id LIMIT 1";
         $stmt = $this->conn->prepare($query);
-        $stmt->bindParam(':id', $id);
+        $stmt->bindParam(':id', $id, PDO::PARAM_INT);
         $stmt->execute();
-        $result = $stmt->fetch(PDO::FETCH_OBJ);
-        return $result;
+        return $stmt->fetch(PDO::FETCH_OBJ);
     }
 
-    public function addProduct($name, $description, $price, $category_id, $image)
+    // 3. Thêm sản phẩm
+    public function addProduct($name, $description, $price, $category_id)
     {
-        $errors = [];
-        if (empty($name)) {
-            $errors['name'] = 'Tên sản phẩm không được để trống';
-        }
-        if (empty($description)) {
-            $errors['description'] = 'Mô tả không được để trống';
-        }
-        if (!is_numeric($price) || $price < 0) {
-            $errors['price'] = 'Giá sản phẩm không hợp lệ';
-        }
-        if (count($errors) > 0) {
-            return $errors;
-        }
-        $query = "INSERT INTO " . $this->table_name . " (name, description, price, category_id, image) 
-                  VALUES (:name, :description, :price, :category_id, :image)";
+        $query = "INSERT INTO " . $this->table_name . " (name, description, price, category_id) 
+                  VALUES (:name, :description, :price, :category_id)";
         $stmt = $this->conn->prepare($query);
+        
         $name = htmlspecialchars(strip_tags($name));
         $description = htmlspecialchars(strip_tags($description));
-        $price = htmlspecialchars(strip_tags($price));
-        $category_id = htmlspecialchars(strip_tags($category_id));
-        $image = htmlspecialchars(strip_tags($image));
+        
         $stmt->bindParam(':name', $name);
         $stmt->bindParam(':description', $description);
         $stmt->bindParam(':price', $price);
         $stmt->bindParam(':category_id', $category_id);
-        $stmt->bindParam(':image', $image);
-        if ($stmt->execute()) {
-            return true;
-        }
-        return false;
+        
+        return $stmt->execute();
     }
 
-    public function updateProduct($id, $name, $description, $price, $category_id, $image) 
+    // 4. Cập nhật
+    public function updateProduct($id, $name, $description, $price, $category_id) 
     {
         $query = "UPDATE " . $this->table_name . " 
-                  SET name=:name, description=:description, price=:price, category_id=:category_id, image=:image 
+                  SET name=:name, description=:description, price=:price, category_id=:category_id 
                   WHERE id=:id";
         $stmt = $this->conn->prepare($query);
-        $name = htmlspecialchars(strip_tags($name));
-        $description = htmlspecialchars(strip_tags($description));
-        $price = htmlspecialchars(strip_tags($price));
-        $category_id = htmlspecialchars(strip_tags($category_id));
-        $image = htmlspecialchars(strip_tags($image));
-        $stmt->bindParam(':id', $id);
+        
+        $stmt->bindParam(':id', $id, PDO::PARAM_INT);
         $stmt->bindParam(':name', $name);
         $stmt->bindParam(':description', $description);
         $stmt->bindParam(':price', $price);
         $stmt->bindParam(':category_id', $category_id);
-        $stmt->bindParam(':image', $image);
-        if ($stmt->execute()) {
-            return true;
-        }
-        return false;
+        
+        return $stmt->execute();
     }
 
+    // 5. Xóa
     public function deleteProduct($id)
     {
-        $query = "DELETE FROM " . $this->table_name . " WHERE id=:id";
+        $query = "DELETE FROM " . $this->table_name . " WHERE id = :id";
         $stmt = $this->conn->prepare($query);
-        $stmt->bindParam(':id', $id);
-        if ($stmt->execute()) {
-            return true;
-        }
-        return false;
+        $stmt->bindParam(':id', $id, PDO::PARAM_INT);
+        return $stmt->execute();
     }
 
-    /**
-     * CHỨC NĂNG MỚI: Lọc và tìm kiếm sản phẩm theo từ khóa, danh mục, sắp xếp giá
-     */
-    public function getFilteredProducts($search = '', $category_id = '', $sort = 'newest')
-    {
-        // Khởi tạo câu truy vấn an toàn dựa trên tên bảng biến động $this->table_name
-        $query = "SELECT p.*, c.name as category_name 
+    // 6. SỬA LỖI: Hàm tìm kiếm
+    public function searchProducts($keyword) {
+        // Đã sửa $this->db thành $this->conn để khớp với __construct
+        $query = "SELECT * FROM " . $this->table_name . " WHERE name LIKE :keyword";
+        $stmt = $this->conn->prepare($query);
+        $searchTerm = "%$keyword%";
+        $stmt->bindParam(':keyword', $searchTerm);
+        $stmt->execute();
+        return $stmt->fetchAll(PDO::FETCH_OBJ);
+    }
+    public function getProductsByCategory($category_id) {
+    $query = "SELECT p.id, p.name, p.description, p.price, c.name as category_name
+              FROM " . $this->table_name . " p
+              LEFT JOIN category c ON p.category_id = c.id
+              WHERE p.category_id = :category_id";
+    $stmt = $this->conn->prepare($query);
+    $stmt->bindParam(':category_id', $category_id, PDO::PARAM_INT);
+    $stmt->execute();
+    return $stmt->fetchAll(PDO::FETCH_OBJ);
+}
+public function searchAndFilterProducts($keyword = null, $category_id = null) {
+        $query = "SELECT p.id, p.name, p.description, p.price, c.name as category_name
                   FROM " . $this->table_name . " p
                   LEFT JOIN category c ON p.category_id = c.id
-                  WHERE 1=1";
+                  WHERE 1=1"; // Điều kiện luôn đúng để dễ nối chuỗi
+        
         $params = [];
 
-        // 1. Kiểm tra và bổ sung điều kiện lọc theo từ khóa tìm kiếm
-        if (!empty($search)) {
-            $query .= " AND p.name LIKE :search";
-            $params[':search'] = '%' . $search . '%';
+        if ($keyword) {
+            $query .= " AND p.name LIKE :keyword";
+            $params[':keyword'] = "%" . $keyword . "%";
         }
 
-        // 2. Kiểm tra và bổ sung điều kiện lọc theo chuyên mục
-        if (!empty($category_id)) {
+        if ($category_id) {
             $query .= " AND p.category_id = :category_id";
             $params[':category_id'] = $category_id;
         }
 
-        // 3. Xử lý thứ tự sắp xếp (Theo giá tăng/giảm hoặc Mới nhất)
-        if ($sort === 'price_asc') {
-            $query .= " ORDER BY p.price ASC";
-        } elseif ($sort === 'price_desc') {
-            $query .= " ORDER BY p.price DESC";
-        } else {
-            $query .= " ORDER BY p.id DESC";
-        }
-
-        // 4. Chuẩn bị thực thi câu lệnh thông qua PDO để chống SQL Injection
         $stmt = $this->conn->prepare($query);
         $stmt->execute($params);
-        
-        // Trả dữ liệu dạng đối tượng thuần (Object) tương thích với vòng lặp hiển thị ngoài giao diện
         return $stmt->fetchAll(PDO::FETCH_OBJ);
     }
 }
-?>
